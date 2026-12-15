@@ -123,7 +123,8 @@ main{padding:24px 0 48px}
 .cols button.cur i{background:var(--o)}
 .cols button em{font-style:normal;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}
 .cols button:hover i{background:var(--l)}
-.xl{display:flex;gap:3px;font-size:10px;color:var(--mut);margin-top:4px}.xl span{flex:1;text-align:center;white-space:nowrap;overflow:hidden}
+.xl{display:flex;gap:3px;font-size:10px;color:var(--mut);margin-top:4px}.xl span{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden}
+@media(max-width:900px){.xl.dense span:nth-child(even){visibility:hidden}}
 </style>
 <main class="wrap">
 
@@ -167,17 +168,18 @@ h3.sec{font-size:18px;margin:6px 0 10px}
 </section>
 
 <style>
-.bk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.bk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:20px}
 .bk button{border:1px solid var(--line);background:var(--card);padding:14px 12px;text-align:left;cursor:pointer;border-radius:2px;border-top:6px solid var(--c)}
 .bk button b{display:block;font-size:30px;font-weight:800;line-height:1.1}.bk button span{font-size:13px;font-weight:600}
 .bk button[aria-pressed=true]{background:var(--pale);outline:2px solid var(--g)}
-@media(max-width:900px){.bk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){.bk{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.bk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+h3.sec .lk{margin-left:10px;border:0;background:none;color:var(--link);font-weight:600;font-size:14px;cursor:pointer;text-decoration:underline;padding:0}
 </style>
 <section class="view" id="v-vencimentos">
 <h2>Vencimentos e renovações</h2><p class="sub">Somente documentos vigentes. A data de hoje é usada como referência.</p>
 <div class="bk" id="bk"></div>
-<div class="box" style="margin-bottom:20px"><h3>Vencimentos nos próximos 12 meses</h3><p class="sub">Documentos vigentes por mês de validade</p><div class="cols" id="cV"></div><div class="xl" id="xV"></div></div>
+<div class="box" style="margin-bottom:20px"><h3>Vencimentos nos próximos 12 meses</h3><p class="sub">Documentos vigentes por mês de validade. Clique num mês para ver a lista do que vence nele.</p><div class="cols" id="cV"></div><div class="xl" id="xV"></div></div>
 <h3 class="sec" id="bkT"></h3><div id="tB"></div>
 </section>
 
@@ -297,7 +299,7 @@ document.querySelector('main').addEventListener('click',e=>{const b=e.target.clo
 function cols(id,xid,keys,counts,cur,onClick){
  const top=Math.max(1,...counts);
  document.getElementById(id).innerHTML=keys.map((m,i)=>`<button data-m="${m}" class="${m===cur?'cur':''}" title="${ymLab(m,1)}: ${counts[i]}"><em>${counts[i]||''}</em><i style="height:${counts[i]/top*100}%"></i></button>`).join('');
- document.getElementById(xid).innerHTML=keys.map((m,i)=>`<span>${(keys.length>14&&i%2)?'':ymLab(m)}</span>`).join('');}
+ const xl=document.getElementById(xid);xl.classList.toggle('dense',keys.length>14);xl.innerHTML=keys.map(m=>`<span>${ymLab(m)}</span>`).join('');}
 document.getElementById('cM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.mes=b.dataset.m;location.hash='destaques'}});
 
 function visao(){
@@ -357,21 +359,24 @@ document.getElementById('mn').addEventListener('click',()=>{const m=shiftYM(st.m
 const BK=[['venc','Vencidos','#DF4636',x=>x.s==='Vigente'&&x.va&&x.va<TODAY],
  ['renov','Prazo de renovação passou','#DF4636',x=>x.s==='Vigente'&&x.pr&&x.pr<TODAY&&!(x.va&&x.va<TODAY)],
  ['30','Vencem em até 30 dias','#FDB952',x=>x.s==='Vigente'&&x.va&&x.va>=TODAY&&x.va<=addD(30)],
+ ['60','Vencem em até 60 dias','#FDB952',x=>x.s==='Vigente'&&x.va&&x.va>=TODAY&&x.va<=addD(60)],
  ['90','Vencem em até 90 dias','#FDB952',x=>x.s==='Vigente'&&x.va&&x.va>=TODAY&&x.va<=addD(90)],
  ['180','Vencem em até 180 dias','#B3DD64',x=>x.s==='Vigente'&&x.va&&x.va>=TODAY&&x.va<=addD(180)],
  ['pend','A solicitar ou sem licença','#DF4636',x=>x.s==='Licença a solicitar'||x.s==='Operação sem licença']];
 function vencimentos(){
  const L=rows();
  document.getElementById('bk').innerHTML=BK.map(([k,l,c,f])=>`<button style="--c:${c}" data-b="${k}" aria-pressed="${st.bk===k}"><b>${L.filter(f).length}</b><span>${l}</span></button>`).join('');
- const b=BK.find(x=>x[0]===st.bk)||BK[1];
+ const selM=(st.bk||'').startsWith('m')?st.bk.slice(1):'';
+ const b=selM?['m'+selM,'Vencem em '+ymLab(selM,1).toLowerCase(),'',x=>x.s==='Vigente'&&x.va&&ym(x.va)===selM]:(BK.find(x=>x[0]===st.bk)||BK[1]);
  const list=L.filter(b[3]).sort((x,y)=>(b[0]==='renov'?(x.pr||'').localeCompare(y.pr||''):(x.va||'9').localeCompare(y.va||'9')));
- document.getElementById('bkT').textContent=`${b[1]} (${list.length})`;
+ document.getElementById('bkT').innerHTML=`${esc(b[1])} (${list.length})${selM?' <button class="lk" id="bkX">Voltar para os blocos</button>':''}`;
  document.getElementById('tB').innerHTML=table(list);
  const ks=[];for(let i=0;i<12;i++)ks.push(shiftYM(curYM,i));
  const V=L.filter(x=>x.s==='Vigente'&&x.va);
- cols('cV','xV',ks,ks.map(m=>V.filter(x=>ym(x.va)===m).length),'');}
+ cols('cV','xV',ks,ks.map(m=>V.filter(x=>ym(x.va)===m).length),selM);}
 document.getElementById('bk').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.bk=b.dataset.b;vencimentos()}});
-document.getElementById('cV').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.mes=b.dataset.m;location.hash='destaques'}});
+document.getElementById('cV').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.bk='m'+b.dataset.m;vencimentos();document.getElementById('bkT').scrollIntoView({behavior:'smooth',block:'start'})}});
+document.getElementById('bkT').addEventListener('click',e=>{if(e.target.id==='bkX'){st.bk='renov';vencimentos()}});
 
 const PS=50;
 function sorted(){const [k,d]=st.sort;return rows().sort((a,b)=>{const x=a[k]||'',y=b[k]||'';if(!x&&y)return 1;if(x&&!y)return -1;return String(x).localeCompare(String(y),'pt',{numeric:true})*d})}
@@ -415,6 +420,7 @@ const TS=[
  ['.mh','destaques','Destaques do mês','Escolha o mês aqui. A página mostra o que foi emitido, o que vence e o que tem prazo de renovação no mês.'],
  ['#cdE','destaques','Documentos emitidos','Cada cartão é um documento emitido no mês. Abrir no SharePoint leva ao item do list.'],
  ['#bk','vencimentos','Vencimentos','Clique num bloco para ver a lista dele. Datas em vermelho já passaram.'],
+ ['#cV','vencimentos','Vencimentos por mês','Clique num mês do gráfico para ver logo abaixo a lista dos documentos que vencem nele.'],
  ['#cp','lista','Lista completa','Clique no título de uma coluna para ordenar. O botão copia a tabela para colar no Excel.']];
 let ti=0;const tov=document.getElementById('tov'),thl=document.getElementById('thl'),tcd=document.getElementById('tcd');
 function tPos(){const el=document.querySelector(TS[ti][0]);if(!el)return;const r=el.getBoundingClientRect(),p=6;
