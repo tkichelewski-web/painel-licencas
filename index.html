@@ -446,5 +446,7 @@ carregar().then(()=>{
 let seen=0;try{seen=localStorage.getItem('painelLicGuia')}catch(e){}if(!seen)setTimeout(tOpen,600);
 }
 </script>
+<style>.emb .suite,.emb .site{display:none}.emb .hero{padding-top:0}.emb .hb .t{padding-top:20px}</style>
+<script>if(window.self!==window.top){document.documentElement.classList.add('emb');const t=document.querySelector('.hb .t');if(t){t.insertAdjacentHTML('beforeend','<p style="margin-top:14px;display:flex;gap:8px"><button class="hbtn" onclick="document.getElementById(\'guia\').click()">Como usar</button><button class="hbtn" onclick="document.getElementById(\'tema\').click()">Trocar tema</button></p>')}}</script>
 </body>
 </html>
